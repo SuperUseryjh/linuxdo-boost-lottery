@@ -1,6 +1,7 @@
 export interface Booster {
     username: string;
     avatarUrl: string;
+    message: string;
 }
 
 export interface PostInfo {
@@ -15,6 +16,7 @@ export interface LotteryOptions {
     excludeTopicOwner: boolean;
     excludeAuthor: boolean;
     winnerCount: number;
+    requiredString: string;
 }
 
 export interface GM_xmlhttpRequestDetails {

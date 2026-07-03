@@ -178,6 +178,20 @@ const CSS = `
         font-size: 13px;
         text-align: center;
     }
+    .boost-lottery-required-string {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+        font-size: 13px;
+    }
+    .boost-lottery-required-string input {
+        flex: 1;
+        padding: 6px 8px;
+        border: 1px solid var(--bl-border);
+        border-radius: var(--bl-radius-sm);
+        font-size: 13px;
+    }
     .boost-lottery-list {
         max-height: 260px;
         overflow-y: auto;
@@ -387,6 +401,10 @@ export function createPanel(): HTMLElement {
                     <span>抽取人数：</span>
                     <input type="number" id="boostLotteryWinnerCount" value="1" min="1" max="100">
                 </div>
+                <div class="boost-lottery-required-string">
+                    <span>必须包含：</span>
+                    <input type="text" id="boostLotteryRequiredString" placeholder="楼层正文需包含的字符串（留空不限制）">
+                </div>
             </div>
             <div id="${POST_LIST_ID}" class="boost-lottery-list">
                 <div class="boost-lottery-list-empty">未找到任何楼层</div>
@@ -449,8 +467,9 @@ export function getLotteryOptions(): LotteryOptions {
     const excludeAuthor = (document.getElementById('boostLotteryExcludeAuthor') as HTMLInputElement | null)?.checked ?? true;
     const winnerCountInput = document.getElementById('boostLotteryWinnerCount') as HTMLInputElement | null;
     const winnerCount = Math.max(1, parseInt(winnerCountInput?.value || '1', 10));
+    const requiredString = (document.getElementById('boostLotteryRequiredString') as HTMLInputElement | null)?.value?.trim() || '';
 
-    return { excludeDuplicates, excludeTopicOwner, excludeAuthor, winnerCount };
+    return { excludeDuplicates, excludeTopicOwner, excludeAuthor, winnerCount, requiredString };
 }
 
 export function renderWinners(winners: Booster[]): void {

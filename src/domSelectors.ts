@@ -3,6 +3,7 @@ import {
     POST_ARTICLE_SELECTOR,
     BOOST_LIST_SELECTOR,
     BOOST_BUBBLE_SELECTOR,
+    BOOST_COOKED_SELECTOR,
     BOOST_USER_SELECTOR,
 } from './constants';
 import { PostInfo, Booster } from './types';
@@ -12,6 +13,11 @@ function extractAuthorUsername(article: HTMLElement): string {
     if (!names) return '';
     const usernameLink = names.querySelector('a[data-user-card]');
     return usernameLink?.getAttribute('data-user-card') || '';
+}
+
+function extractBoostMessage(bubble: Element): string {
+    const cooked = bubble.querySelector(BOOST_COOKED_SELECTOR) as HTMLElement | null;
+    return cooked?.innerText?.trim() || '';
 }
 
 function extractBoosters(article: HTMLElement): Booster[] {
@@ -27,7 +33,8 @@ function extractBoosters(article: HTMLElement): Booster[] {
         if (!username) return;
         const img = userLink.querySelector('img.avatar') as HTMLImageElement | null;
         const avatarUrl = img?.src || '';
-        boosters.push({ username, avatarUrl });
+        const message = extractBoostMessage(bubble);
+        boosters.push({ username, avatarUrl, message });
     });
 
     return boosters;

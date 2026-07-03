@@ -24,9 +24,12 @@ function collectCandidates(selectedPostNumbers: number[], options: LotteryOption
     const topicOwner = getTopicOwnerUsername();
     const selectedPosts = cachedPosts.filter(p => selectedPostNumbers.includes(p.postNumber));
 
+    const requiredString = options.requiredString;
+
     let candidates: Booster[] = [];
     selectedPosts.forEach((post) => {
         post.boosters.forEach((booster) => {
+            if (requiredString && !booster.message.includes(requiredString)) return;
             if (options.excludeAuthor && booster.username === post.authorUsername) return;
             if (options.excludeTopicOwner && booster.username === topicOwner) return;
             candidates.push(booster);
