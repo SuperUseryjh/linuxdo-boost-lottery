@@ -1,0 +1,104 @@
+name: 编译并发布 LINUX DO Boost 抽奖
+
+on:
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: 检出仓库
+      uses: actions/checkout@v4
+
+    - name: 安装 Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: 安装依赖
+      run: npm install
+
+    - name: 编译 TypeScript
+      run: npx tsc
+
+    - name: 运行构建脚本
+      run: npm run build
+
+    - name: 组合油猴脚本
+      run: node scripts/generate-userscript.js
+
+    - name: 获取版本信息
+      id: get_version
+      run: |
+        FULL_VERSION=$(node -p "require('./package.json').version")
+        echo "full_version=$FULL_VERSION" >> $GITHUB_OUTPUT
+
+        if [[ "$FULL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          IS_STANDARD_VERSION="true"
+        else
+          IS_STANDARD_VERSION="false"
+        fi
+        echo "is_standard_version=$IS_STANDARD_VERSION" >> $GITHUB_OUTPUT
+
+        if [[ "$FULL_VERSION" =~ [a-zA-Z-] ]]; then
+          IS_PRERELEASE="true"
+        else
+          IS_PRERELEASE="false"
+        fi
+        echo "is_prerelease=$IS_PRERELEASE" >> $GITHUB_OUTPUT
+
+    - name: 创建 GitHub Release 并上传脚本
+      if: github.ref == 'refs/heads/main'
+      uses: softprops/action-gh-release@v2
+      with:
+        tag_name: ${{ steps.get_version.outputs.full_version }}
+        name: Release ${{ steps.get_version.outputs.full_version }}
+        prerelease: ${{ steps.get_version.outputs.is_prerelease }}
+        files: ./dist/boostLottery.user.js
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: 上传油猴脚本作为 Artifact
+      if: github.ref != 'refs/heads/main'
+      uses: actions/upload-artifact@v4
+      with:
+        name: boost_lottery_script
+        path: ./dist/boostLottery.user.js
+
+    - name: 检出 static 仓库
+      if: github.ref == 'refs/heads/main'
+      uses: actions/checkout@v4
+      with:
+        repository: ${{ vars.STATIC_REPO_OWNER }}/${{ vars.STATIC_REPO_NAME }}
+        token: ${{ secrets.STATIC_REPO_TOKEN }}
+        path: static_repo
+
+    - name: 推送文件到 static 仓库
+      if: github.ref == 'refs/heads/main'
+      run: |
+        cd static_repo
+        STATIC_DIR="${{ vars.STATIC_REPO_DIR }}"
+
+        if [ "${{ steps.get_version.outputs.is_standard_version }}" == "true" ]; then
+          echo "标准版本号，推送到 pub 目录"
+          mkdir -p "$STATIC_DIR/pub"
+          cp ../dist/boostLottery.user.js "$STATIC_DIR/pub/boostLottery.user.js"
+          cp ../package.json "$STATIC_DIR/pub/version.json"
+        else
+          echo "非标准版本号，推送到 perv 目录"
+          mkdir -p "$STATIC_DIR/perv"
+          cp ../dist/boostLottery.user.js "$STATIC_DIR/perv/boostLottery.user.js"
+          cp ../package.json "$STATIC_DIR/perv/version.json"
+        fi
+
+        git config user.name "GitHub Actions"
+        git config user.email "actions@github.com"
+        git add .
+        git commit -m "Update boostLottery.user.js and version.json for ${{ steps.get_version.outputs.full_version }}"
+        git push
